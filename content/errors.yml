@@ -1,0 +1,269 @@
+# Rust Mode error reference. Each entry becomes a page at /error/<code>.html
+# (clone_mode_sites.py in the C++ site's repository builds them). The codes are
+# the compiler's own, the ones the console shows as error[E0308].
+#
+# Fields: code, title, type, message (what the console says), summary, fix,
+# before/after (optional code comparison), notes (optional).
+
+- code: E0277
+  title: Two kinds of numbers don't mix
+  type: Compiler Error
+  message: "cannot divide `f32` by `i32`"
+  summary: >
+    Rust never converts numbers on its own. An i32 (a whole number) and an f32
+    (a number with decimals) can't be added, multiplied or divided together,
+    and a list can only be indexed with a usize.
+  fix: >
+    Convert one of them with "as", so both sides are the same type.
+  before: |
+    let mut count: i32 = 3;
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let x: f32 = width() / count;
+        ellipse(x, 150.0, 20.0, 20.0);
+    }
+  after: |
+    let mut count: i32 = 3;
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let x: f32 = width() / count as f32;
+        ellipse(x, 150.0, 20.0, 20.0);
+    }
+  notes: >
+    For a list, "the type `[f32]` cannot be indexed by `i32`" is the same
+    problem: write xs[i as usize].
+
+- code: E0308
+  title: A value has the wrong type
+  type: Compiler Error
+  message: "mismatched types: expected `f32`, found integer"
+  summary: >
+    A variable, or a function's argument, wants one type and got another. In a
+    sketch it is nearly always a whole number where an f32 belongs.
+  fix: >
+    Write the number with a decimal point: 40.0 instead of 40. For a variable,
+    convert it with "as f32" or "as i32".
+  before: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let r: f32 = 40;
+        ellipse(200.0, 150.0, r, r);
+    }
+  after: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let r: f32 = 40.0;
+        ellipse(200.0, 150.0, r, r);
+    }
+  notes: >
+    Processing's own calls accept plain whole numbers, so
+    ellipse(200, 150, 50, 50) is fine.
+
+- code: E0369
+  title: Text can't be joined with +
+  type: Compiler Error
+  message: "cannot add `i32` to `&str`"
+  summary: >
+    Java joins text and numbers with +. Rust doesn't.
+  fix: >
+    Build the text with format!, and put {} where each value goes.
+  before: |
+    let mut score: i32 = 5;
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        background(20);
+        text("Score: " + score, 20.0, 40.0);
+    }
+  after: |
+    let mut score: i32 = 5;
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        background(20);
+        text(&format!("Score: {}", score), 20.0, 40.0);
+    }
+  notes: >
+    The & is there because text() takes a &str, and format! makes a String.
+
+- code: E0382
+  title: A value was used after it moved
+  type: Compiler Error
+  message: "borrow of moved value: `xs`"
+  summary: >
+    A list has one owner. "for x in xs" hands the whole list to the loop, and
+    "let copy = xs" hands it to copy, so xs is gone afterwards.
+  fix: >
+    Loop over a borrow with xs.iter(), or make a real copy with xs.clone().
+  before: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let xs: Vec<f32> = vec![10.0, 50.0];
+        for x in xs {
+            ellipse(x, 100.0, 20.0, 20.0);
+        }
+        text(&format!("{} balls", xs.len()), 20.0, 40.0);
+    }
+  after: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let xs: Vec<f32> = vec![10.0, 50.0];
+        for x in xs.iter() {
+            ellipse(*x, 100.0, 20.0, 20.0);
+        }
+        text(&format!("{} balls", xs.len()), 20.0, 40.0);
+    }
+  notes: >
+    Inside the loop x is now a reference to the number, and *x is the number.
+    To change the items while looping, use xs.iter_mut().
+
+- code: E0384
+  title: A variable was changed without mut
+  type: Compiler Error
+  message: "cannot assign twice to immutable variable `x`"
+  summary: >
+    A variable made with let keeps its first value. Rust wants to know up front
+    which ones will change.
+  fix: >
+    Write let mut instead of let.
+  before: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let x = 10.0;
+        x = x + 5.0;
+        ellipse(x, 150.0, 20.0, 20.0);
+    }
+  after: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let mut x = 10.0;
+        x = x + 5.0;
+        ellipse(x, 150.0, 20.0, 20.0);
+    }
+
+- code: E0425
+  title: Rust doesn't know this name
+  type: Compiler Error
+  message: "cannot find function `elipse` in this scope"
+  summary: >
+    Nothing with that name exists in the sketch or in Processing. It is usually
+    a typo, or a variable that belongs to another function.
+  fix: >
+    Check the spelling. If setup() and draw() both need a variable, declare it
+    at the top of the sketch, outside both.
+  before: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        elipse(200.0, 150.0, 50.0, 50.0);
+    }
+  after: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        ellipse(200.0, 150.0, 50.0, 50.0);
+    }
+
+- code: E0502
+  title: A list was changed while looping over it
+  type: Compiler Error
+  message: "cannot borrow `__sketch.xs` as mutable because it is also borrowed as immutable"
+  summary: >
+    The loop is reading the list, so nothing else can change it until the loop
+    is over.
+  fix: >
+    Remove items with retain, which keeps the ones that pass a test, or
+    collect what to change and do it after the loop.
+  before: |
+    let mut xs: Vec<f32> = vec![10.0, 500.0];
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        for x in xs.iter() {
+            if *x > 400.0 {
+                xs.clear();
+            }
+        }
+    }
+  after: |
+    let mut xs: Vec<f32> = vec![10.0, 500.0];
+
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        xs.retain(|x| *x <= 400.0);
+    }
+
+- code: E0596
+  title: A list was changed without mut
+  type: Compiler Error
+  message: "cannot borrow `xs` as mutable, as it is not declared as mutable"
+  summary: >
+    push(), clear() and any other method that changes a value need the
+    variable to be mut, just like assigning to it does.
+  fix: >
+    Write let mut instead of let.
+  before: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let xs: Vec<f32> = Vec::new();
+        xs.push(10.0);
+        ellipse(xs[0], 150.0, 20.0, 20.0);
+    }
+  after: |
+    fn setup() {
+        size(400, 300);
+    }
+
+    fn draw() {
+        let mut xs: Vec<f32> = Vec::new();
+        xs.push(10.0);
+        ellipse(xs[0], 150.0, 20.0, 20.0);
+    }
+  notes: >
+    In your own structs, a method that changes the object takes &mut self
+    instead of &self.
