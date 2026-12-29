@@ -238,7 +238,7 @@ fn setup() {
     stroke(255);
     no_fill();
     ps = PenroseSnowflakeLSystem::new();
-    ps.l_system.simulate(4);
+    ps.simulate(4);
 }
 
 fn draw() {
@@ -367,6 +367,12 @@ impl PenroseSnowflakeLSystem {
 
     fn get_age(&amp;self) -&gt; i32 {
         return self.l_system.generations;
+    }
+
+    fn simulate(&amp;mut self, gen_: i32) {
+        while self.get_age() &lt; gen_ {
+            self.l_system.production = self.iterate(&amp;self.l_system.production.clone(), &amp;self.l_system.rule.clone());
+        }
     }
 
     fn render(&amp;mut self) {
